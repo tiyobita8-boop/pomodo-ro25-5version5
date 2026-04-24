@@ -1,0 +1,141 @@
+<!DOCTYPE html> 
+<html>
+<head>
+  <title>Pomodoro Timer</title>
+</head>
+
+<body id="body" style="text-align:center; font-family:sans-serif; transition:0.5s;">
+
+<h1 id="mode">Work</h1>
+<h2 id="time">25:00</h2>
+<h3 id="count">周回：0</h3>
+
+<button onclick="startTimer()">Start</button>
+<button onclick="flashScreen()">テスト点滅</button>
+<button onclick="playSound()">🔊 テスト音</button>
+
+<p style="color:red;">
+※iPhoneで音が出ない場合は一度画面をタップしてください
+</p>
+
+<script>
+let workTime = 25 * 60;
+let breakTime = 5 * 60;
+let timeLeft = workTime;
+let isWork = true;
+let timer;
+let flashing = false;
+
+let count = 0;
+
+// 🔊 音用
+let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(){
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.value = 1000;
+
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.2);
+}
+
+// 🔊 3回鳴らす
+function playTripleSound(){
+  playSound();
+  setTimeout(playSound, 300);
+  setTimeout(playSound, 600);
+}
+
+// 時間フォーマット
+function formatTime(sec){
+  let m = Math.floor(sec / 60);
+  let s = sec % 60;
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+// 背景色
+function updateBackground(){
+  let body = document.getElementById("body");
+  body.style.backgroundColor = isWork ? "#ff6b6b" : "#4dabf7";
+}
+
+// 表示更新
+function updateDisplay(){
+  document.getElementById("time").innerText = formatTime(timeLeft);
+  document.getElementById("mode").innerText = isWork ? "Work" : "Break";
+  document.getElementById("count").innerText = "周回：" + count;
+  updateBackground();
+}
+
+// 点滅（10秒）
+function flashScreen(){
+  if(flashing) return;
+  flashing = true;
+
+  let body = document.getElementById("body");
+  let countFlash = 0;
+
+  let flash = setInterval(() => {
+    body.style.backgroundColor = (countFlash % 2 === 0) ? "blue" : "yellow";
+    countFlash++;
+  }, 300);
+
+  setTimeout(() => {
+    clearInterval(flash);
+    flashing = false;
+    updateBackground();
+  }, 10000); // ←10秒
+}
+
+function startTimer(){
+  if(timer) return;
+
+  audioCtx.resume();
+
+  // 🔥最初のWork開始時も3回鳴らす
+  playTripleSound();
+
+  timer = setInterval(() => {
+    timeLeft--;
+    updateDisplay();
+
+    if(timeLeft <= 0){
+
+      flashScreen();
+
+      if(!isWork){
+        count++; // 周回
+      }
+
+      isWork = !isWork;
+      timeLeft = isWork ? workTime : breakTime;
+
+      // 🔥Work開始時だけ3回音
+      if(isWork){
+        playTripleSound();
+      } else {
+        playSound(); // Breakは1回
+      }
+
+      updateDisplay();
+    }
+  }, 1000);
+}
+
+// 🔥ページ開いた瞬間スタート
+window.onload = startTimer;
+
+// 初期表示
+updateDisplay();
+</script>
+
+</body>
+</html>
